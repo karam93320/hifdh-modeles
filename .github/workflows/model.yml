@@ -1,0 +1,43 @@
+name: Modèle de reconnaissance
+
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/**', '.github/workflows/model.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Dépendances
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg libsndfile1
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install "nemo_toolkit[asr]" onnx onnxruntime sherpa-onnx numpy
+      - name: Conversion
+        run: python scripts/export_fastconformer.py
+      - name: Essai sur des versets récités
+        run: |
+          mkdir -p clips
+          for a in 001001 001002 078001 078002 112001; do
+            curl -sSfL -o clips/$a.mp3 https://everyayah.com/data/Alafasy_128kbps/$a.mp3 || continue
+            ffmpeg -loglevel error -y -i clips/$a.mp3 -ar 16000 -ac 1 clips/$a.wav
+          done
+          python scripts/test_model.py clips/*.wav
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sSfL -o out/silero_vad.onnx https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+          ls -la out
+          gh release view v1 >/dev/null 2>&1 || gh release create v1 --title "Modèles v1" --notes "FastConformer arabe de NVIDIA (CC BY 4.0), branche CTC, converti pour sherpa-onnx."
+          gh release upload v1 out/model.int8.onnx out/tokens.txt out/silero_vad.onnx --clobber

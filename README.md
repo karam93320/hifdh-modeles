@@ -7,3 +7,5 @@ Ce dépôt ne contient que les fichiers que l'appli Hifdh télécharge pour le m
   licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Branche CTC exportée en ONNX pour
   [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) et quantifiée en int8 (couches MatMul seulement). Poids non réentraînés.
 - `silero_vad.onnx` : [Silero VAD](https://github.com/snakers4/silero-vad), licence MIT, tel que distribué par sherpa-onnx.
+
+Les fichiers sont produits par le workflow `.github/workflows/model.yml` (conversion avec NeMo, essai sur quelques versets récités, publication dans la release `v1`).
