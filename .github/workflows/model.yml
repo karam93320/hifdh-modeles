@@ -22,15 +22,26 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg libsndfile1
           pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          pip install "nemo_toolkit[asr]" onnx onnxruntime sherpa-onnx numpy
+          pip install "nemo_toolkit[asr]" onnx onnxruntime sherpa-onnx numpy huggingface_hub
       - name: Conversion
+        env:
+          # modèle affiné sur la récitation du Coran (CC BY 4.0), même architecture que le modèle NVIDIA de la v1
+          MODEL_NAME: mohammed/fastconformer-quran-ar
+          HF_FILE: phase3_full/phase3_full_wer0.0014.nemo
         run: python scripts/export_fastconformer.py
       - name: Essai sur des versets récités
         run: |
           mkdir -p clips
-          for a in 001001 001002 078001 078002 112001; do
-            curl -sSfL -o clips/$a.mp3 https://everyayah.com/data/Alafasy_128kbps/$a.mp3 || continue
-            ffmpeg -loglevel error -y -i clips/$a.mp3 -ar 16000 -ac 1 clips/$a.wav
+          mkdir -p old
+          curl -sSfL -o old/model.int8.onnx https://github.com/karam93320/hifdh-modeles/releases/download/v1/model.int8.onnx
+          curl -sSfL -o old/tokens.txt https://github.com/karam93320/hifdh-modeles/releases/download/v1/tokens.txt
+          for r in Alafasy_128kbps Husary_128kbps Abdurrahmaan_As-Sudais_192kbps; do
+            for a in 001002 021030 033004 078001 112001; do
+              curl -sSfL -o clips/$r-$a.mp3 https://everyayah.com/data/$r/$a.mp3 || continue
+              ffmpeg -loglevel error -y -i clips/$r-$a.mp3 -ar 16000 -ac 1 clips/$r-$a.wav
+              # le même extrait dégradé comme un micro de téléphone dans une pièce (bande étroite, bruit, écho léger)
+              ffmpeg -loglevel error -y -i clips/$r-$a.mp3 -filter_complex "anoisesrc=color=pink:amplitude=0.02[n];[0:a]highpass=f=250,lowpass=f=3400,aecho=0.8:0.7:60:0.35[v];[v][n]amix=inputs=2:duration=first" -ar 16000 -ac 1 clips/$r-$a-tel.wav
+            done
           done
           python scripts/test_model.py clips/*.wav
       - name: Publication
@@ -39,5 +50,5 @@ jobs:
         run: |
           curl -sSfL -o out/silero_vad.onnx https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
           ls -la out
-          gh release view v1 >/dev/null 2>&1 || gh release create v1 --title "Modèles v1" --notes "FastConformer arabe de NVIDIA (CC BY 4.0), branche CTC, converti pour sherpa-onnx."
-          gh release upload v1 out/model.int8.onnx out/tokens.txt out/silero_vad.onnx --clobber
+          gh release view v2 >/dev/null 2>&1 || gh release create v2 --title "Modèles v2" --notes "FastConformer arabe affiné sur la récitation du Coran (mohammed/fastconformer-quran-ar, CC BY 4.0, d'après le modèle NVIDIA), branche CTC, converti pour sherpa-onnx."
+          gh release upload v2 out/model.int8.onnx out/tokens.txt out/silero_vad.onnx --clobber

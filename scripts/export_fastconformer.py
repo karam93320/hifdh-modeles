@@ -12,7 +12,13 @@ from onnxruntime.quantization import QuantType, quantize_dynamic
 NAME = os.environ.get("MODEL_NAME", "nvidia/stt_ar_fastconformer_hybrid_large_pcd_v1.0")
 os.makedirs("out", exist_ok=True)
 
-m = nemo_asr.models.ASRModel.from_pretrained(NAME, map_location="cpu")
+# HF_FILE : fichier .nemo dans le dépôt NAME (modèles publiés sans nom NeMo, ex. mohammed/fastconformer-quran-ar)
+HF_FILE = os.environ.get("HF_FILE", "")
+if HF_FILE:
+    from huggingface_hub import hf_hub_download
+    m = nemo_asr.models.ASRModel.restore_from(hf_hub_download(NAME, HF_FILE), map_location="cpu")
+else:
+    m = nemo_asr.models.ASRModel.from_pretrained(NAME, map_location="cpu")
 m.eval()
 m.preprocessor.featurizer.dither = 0.0
 m.preprocessor.featurizer.pad_to = 0
@@ -42,7 +48,7 @@ meta = {
     "version": "1",
     "model_author": "NeMo",
     "url": f"https://huggingface.co/{NAME}",
-    "license": "CC BY 4.0",
+    "license": os.environ.get("MODEL_LICENSE", "CC BY 4.0"),
 }
 for k, v in meta.items():
     p = model.metadata_props.add()
