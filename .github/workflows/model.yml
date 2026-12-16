@@ -21,8 +21,8 @@ jobs:
       - name: Dépendances
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg libsndfile1
-          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          pip install "nemo_toolkit[asr]" onnx onnxruntime sherpa-onnx numpy huggingface_hub
+          pip install torch==2.15.0 torchaudio==2.11.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install "nemo_toolkit[asr]==3.0.0" onnx onnxruntime sherpa-onnx numpy huggingface_hub torch==2.15.0 torchaudio==2.11.1 --extra-index-url https://download.pytorch.org/whl/cpu
       - name: Conversion
         env:
           # modèle affiné sur la récitation du Coran (CC BY 4.0), même architecture que le modèle NVIDIA de la v1
